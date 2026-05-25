@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>原料在庫入力 | キョクイチフーズ</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d1117; --surface:#161b22; --surface2:#21262d;
+  --border:rgba(255,255,255,0.15); --border2:rgba(255,255,255,0.08);
+  --accent:#2ea043; --accent2:#1f6feb; --danger:#da3633;
+  --text:#e6edf3; --text2:#8b949e; --text3:#484f58;
+  --input-bg:#0d1117; --wash:#1c2a1e; --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overscroll-behavior:none;}
+
+header{position:sticky;top:0;z-index:100;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.header-title{font-size:16px;font-weight:700;color:var(--accent);letter-spacing:.08em;font-family:'IBM Plex Mono',monospace;}
+.header-meta{display:flex;align-items:center;gap:8px;}
+.date-badge{background:var(--accent2);color:#fff;font-size:14px;font-weight:700;padding:5px 12px;border-radius:20px;font-family:'IBM Plex Mono',monospace;white-space:nowrap;}
+
+.meta-bar{background:var(--surface2);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;}
+.meta-field{display:flex;align-items:center;gap:8px;}
+.meta-label{font-size:13px;color:var(--text2);font-weight:700;letter-spacing:.06em;white-space:nowrap;}
+.meta-input{background:var(--input-bg);border:1px solid var(--border);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:15px;font-weight:700;padding:8px 12px;border-radius:6px;width:140px;transition:border-color .2s;}
+.meta-input:focus{outline:none;border-color:var(--accent2);}
+.meta-select{background:var(--input-bg);border:1px solid var(--border);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:15px;padding:8px 12px;border-radius:6px;}
+
+.section-wrap{padding:0 16px 16px;}
+.section-head{display:flex;align-items:center;gap:8px;padding:14px 0 8px;font-size:13px;font-weight:700;color:var(--text2);letter-spacing:.1em;font-family:'IBM Plex Mono',monospace;}
+.section-head::after{content:'';flex:1;height:1px;background:var(--border2);}
+
+.item-card{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);margin-bottom:8px;overflow:hidden;transition:border-color .2s;}
+.item-card.has-input{border-color:rgba(31,111,235,0.5);}
+.item-header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface2);cursor:pointer;user-select:none;}
+.item-no{min-width:28px;height:28px;background:var(--text3);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;font-family:'IBM Plex Mono',monospace;}
+.item-name{font-size:17px;font-weight:700;flex:1;}
+
+.origin-wrap{display:flex;align-items:center;gap:6px;}
+.origin-display{font-size:13px;color:var(--text2);background:var(--bg);border:1px solid var(--border2);padding:4px 10px;border-radius:4px;white-space:nowrap;cursor:pointer;min-width:60px;text-align:center;}
+.origin-display:hover{border-color:var(--border);}
+.origin-edit{display:none;background:var(--input-bg);border:1.5px solid var(--accent2);color:var(--text);font-size:14px;font-family:'Noto Sans JP',sans-serif;padding:4px 10px;border-radius:4px;width:110px;}
+.origin-edit:focus{outline:none;}
+.origin-wrap.editing .origin-display{display:none;}
+.origin-wrap.editing .origin-edit{display:block;}
+.origin-edit-btn{background:none;border:none;color:var(--text3);font-size:14px;cursor:pointer;padding:3px 6px;line-height:1;}
+.origin-edit-btn:hover{color:var(--accent2);}
+.item-chevron{color:var(--text3);font-size:14px;transition:transform .2s;}
+.item-card.open .item-chevron{transform:rotate(180deg);}
+
+.sizes-wrap{display:none;}
+.item-card.open .sizes-wrap{display:block;}
+
+/* サイズ行 */
+.size-row{border-top:1px solid var(--border2);padding:12px 14px;}
+.size-label-row{display:flex;align-items:center;gap:6px;margin-bottom:10px;}
+
+/* サイズ名インライン編集 */
+.size-label-text{font-size:14px;color:var(--text2);font-weight:700;font-family:'IBM Plex Mono',monospace;letter-spacing:.05em;flex:1;}
+.size-edit-input{display:none;flex:1;background:var(--input-bg);border:1.5px solid var(--accent2);color:var(--text);font-size:14px;font-family:'IBM Plex Mono',monospace;padding:4px 10px;border-radius:4px;}
+.size-edit-input:focus{outline:none;}
+.size-label-row.editing .size-label-text{display:none;}
+.size-label-row.editing .size-edit-input{display:block;}
+.icon-btn{background:none;border:none;color:var(--text3);font-size:15px;cursor:pointer;padding:4px 8px;border-radius:4px;line-height:1;transition:color .15s,background .15s;}
+.icon-btn:hover{color:var(--text);background:var(--surface2);}
+.icon-btn.del{color:#da363360;}
+.icon-btn.del:hover{color:var(--danger);background:rgba(218,54,51,0.1);}
+
+.stock-section{margin-bottom:10px;}
+.stock-section:last-child{margin-bottom:0;}
+.stock-title{font-size:13px;font-weight:700;letter-spacing:.08em;margin-bottom:8px;padding:4px 10px;border-radius:4px;display:inline-block;}
+.stock-title.gen{background:rgba(31,111,235,0.15);color:#79b8ff;}
+.stock-title.wash{background:rgba(46,160,67,0.15);color:#85e89d;}
+.box-item-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.input-block{display:flex;flex-direction:column;gap:4px;}
+.input-tag{font-size:13px;font-weight:700;color:var(--text2);text-align:center;}
+.input-tag.wash{color:#85e89d;}
+.num-input{background:var(--input-bg);border:1.5px solid rgba(255,255,255,0.12);color:var(--text);font-size:26px;font-weight:700;font-family:'IBM Plex Mono',monospace;padding:16px 8px;border-radius:8px;width:100%;text-align:center;-webkit-appearance:none;appearance:none;transition:border-color .2s,background .2s;}
+.num-input:focus{outline:none;}
+.num-input.box-type{border-bottom:3px solid rgba(31,111,235,0.5);}
+.num-input.box-type:focus{border-color:var(--accent2);background:#0d1f35;}
+.num-input.item-type{border-bottom:3px solid rgba(255,193,7,0.4);}
+.num-input.item-type:focus{border-color:#f0c040;background:#1a1500;}
+.num-input.wash-box{border-bottom:3px solid rgba(46,160,67,0.5);}
+.num-input.wash-box:focus{border-color:var(--accent);background:var(--wash);}
+.num-input.wash-item{border-bottom:3px solid rgba(46,160,67,0.3);}
+.num-input.wash-item:focus{border-color:#3fb950;background:var(--wash);}
+.num-input.filled{background:#0d1f35;}
+.num-input.wash-box.filled,.num-input.wash-item.filled{background:var(--wash);}
+.num-input.item-type.filled{background:#1a1500;}
+.input-unit{font-size:13px;color:var(--text3);text-align:center;font-weight:700;}
+.input-unit.box-u{color:#79b8ff;}
+.input-unit.item-u{color:#f0c040;}
+.input-unit.wash-u{color:#85e89d;}
+.wash-divider{height:1px;background:rgba(255,255,255,0.06);margin:10px 0;}
+
+/* サイズ追加ボタン */
+.add-size-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:6px 0 2px;padding:10px;background:none;border:1px dashed rgba(255,255,255,0.15);border-radius:8px;color:var(--text3);font-size:14px;font-family:'Noto Sans JP',sans-serif;cursor:pointer;transition:border-color .2s,color .2s;}
+.add-size-btn:hover{border-color:var(--accent2);color:var(--accent2);}
+
+.fab-wrap{position:fixed;bottom:24px;right:20px;left:20px;display:flex;gap:10px;z-index:200;}
+.btn-save{flex:1;background:var(--accent);color:#fff;font-size:17px;font-weight:700;font-family:'Noto Sans JP',sans-serif;border:none;border-radius:12px;padding:18px;cursor:pointer;letter-spacing:.05em;box-shadow:0 4px 20px rgba(46,160,67,.4);transition:background .15s,transform .1s;}
+.btn-save:active{background:#238636;transform:scale(.98);}
+.btn-load{background:var(--surface2);border:1px solid var(--border2);color:var(--text2);font-size:15px;font-weight:700;font-family:'Noto Sans JP',sans-serif;border-radius:12px;padding:18px 20px;cursor:pointer;}
+.bottom-pad{height:90px;}
+
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--accent);color:#fff;font-size:15px;font-weight:700;padding:12px 22px;border-radius:20px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap;z-index:300;box-shadow:0 4px 16px rgba(0,0,0,.4);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.error{background:var(--danger);}
+
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:400;align-items:flex-end;}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:16px 16px 0 0;width:100%;max-height:70vh;overflow-y:auto;padding:20px 16px 40px;border-top:1px solid var(--border);}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:16px;color:var(--text2);font-family:'IBM Plex Mono',monospace;}
+.history-item{background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:12px 14px;margin-bottom:8px;cursor:pointer;}
+.history-item:active{background:var(--border);}
+.history-date{font-size:15px;font-weight:700;color:var(--accent2);}
+.history-summary{font-size:13px;color:var(--text2);margin-top:4px;}
+.modal-close{display:block;width:100%;margin-top:12px;background:none;border:1px solid var(--border2);color:var(--text2);font-size:16px;font-family:'Noto Sans JP',sans-serif;padding:14px;border-radius:8px;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="header-title">⬡ 在庫入力</span>
+  <div class="header-meta">
+    <span class="date-badge" id="todayBadge"></span>
+  </div>
+</header>
+
+<div class="meta-bar">
+  <div class="meta-field">
+    <span class="meta-label">月</span>
+    <select class="meta-select" id="selMonth"></select>
+  </div>
+  <div class="meta-field">
+    <span class="meta-label">日</span>
+    <select class="meta-select" id="selDay"></select>
+  </div>
+  <div class="meta-field">
+    <span class="meta-label">担当者</span>
+    <input class="meta-input" id="inpStaff" type="text" placeholder="名前を入力">
+  </div>
+</div>
+
+<div class="section-wrap" id="itemsWrap"></div>
+<div class="bottom-pad"></div>
+
+<div class="fab-wrap">
+  <button class="btn-load" onclick="openHistory()">📂 過去データ</button>
+  <button class="btn-save" onclick="saveData()">💾 JSONで保存</button>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="overlay" id="overlay" onclick="closeHistory()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">── 過去の記録 ──</div>
+    <div id="historyList"></div>
+    <button class="modal-close" onclick="closeHistory()">閉じる</button>
+  </div>
+</div>
+
+<script>
+// ===== 原料マスタ =====
+const ITEMS = [
+  {name:"パイン",                       origin:"フィリピン",      sizes:["8玉","11玉","12玉","13玉"],                           wash:true },
+  {name:"DBパイン（パインケース）",      origin:"フィリピン",      sizes:["XBW13(15玉)","箱MXP①","箱MXP②","箱MXP③"],          wash:true },
+  {name:"スミフルパイン（パインケース）", origin:"フィリピン",      sizes:["サイズ①","サイズ②"],                                wash:true },
+  {name:"S&Wパイン",                    origin:"フィリピン",      sizes:["サイズ①","サイズ②"],                                wash:true },
+  {name:"りんご",                       origin:"青森県",           sizes:["大玉","中玉","小玉","④","⑤","⑥"],                  wash:true },
+  {name:"輸入赤肉メロン",               origin:"ホンジュラス",     sizes:["10kg","その他"],                                    wash:true },
+  {name:"いちご",                       origin:"北海道",           sizes:["パック①","パック②","パック③"],                     wash:false},
+  {name:"ブルーベリー",                 origin:"メキシコ",         sizes:["125g①","125g②"],                                  wash:false},
+  {name:"オレンジ",                     origin:"熊本県",           sizes:["9kg","その他"],                                    wash:true },
+  {name:"グレープF赤",                  origin:"トルコ",           sizes:["ロット①","ロット②"],                              wash:true },
+  {name:"キウイ",                       origin:"ニュージーランド",  sizes:["5kg","その他①","その他②"],                        wash:true },
+  {name:"ぶどう",                       origin:"チリ",             sizes:["8.2kg①","8.2kg②","もぎり"],                       wash:false},
+  {name:"マーコット",                   origin:"トルコ",           sizes:["ロット①","ロット②","ロット③"],                    wash:true },
+  {name:"すいか",                       origin:"熊本県",           sizes:["サイズ①","サイズ②","サイズ③","サイズ④"],         wash:true },
+  {name:"ハネジューメロン（メキシコ）",  origin:"メキシコ",         sizes:["11kg"],                                           wash:true },
+  {name:"ハネジューメロン（豪州）",      origin:"オーストラリア",   sizes:["13kg","その他"],                                  wash:true },
+  {name:"スウィーティオ ゴールドパイン", origin:"フィリピン",      sizes:["①","②","③","④","⑤","⑥"],                       wash:true },
+  {name:"河内晩柑",                     origin:"愛媛県",           sizes:["10kg","その他"],                                  wash:true },
+  {name:"台湾パイン",                   origin:"台湾",             sizes:["①","②","③","④"],                                wash:true },
+  {name:"ゴールドキウイ",               origin:"ニュージーランド",  sizes:["5kg","その他"],                                  wash:true },
+  {name:"ボゴールパイン",               origin:"沖縄県",           sizes:["サイズ①","サイズ②"],                             wash:true },
+  {name:"ピーチパイン",                 origin:"沖縄県",           sizes:["サイズ①","サイズ②"],                             wash:true },
+  {name:"SEJりんご 原体",              origin:"青森県",            sizes:["40玉","バラ"],                                    wash:false},
+  {name:"冷凍芋",                       origin:"茨城県",           sizes:["正箱","バラ"],                                    wash:false},
+  {name:"コールドプレス オーチャード",   origin:"各種",             sizes:["オレンジ","ブラットオレンジ","アップル","ピンクGF"],wash:false},
+];
+
+const CATEGORIES = [
+  {label:"パイン類",  indices:[0,1,2,3,16,18,20,21]},
+  {label:"りんご類",  indices:[4,22]},
+  {label:"メロン類",  indices:[5,14,15]},
+  {label:"柑橘類",    indices:[8,9,12,17]},
+  {label:"ベリー類",  indices:[6,7]},
+  {label:"その他",    indices:[10,11,13,19,23,24]},
+];
+
+// ランタイム上書き
+const originOverrides = {};   // idx → string
+// サイズ行の動的管理: idx → [ {id, sizeName} ]
+// sizeName は編集可能。id は一意キー
+const sizeRows = {};          // idx → [ {uid, name} ]
+let uidCounter = 0;
+function newUid(){ return ++uidCounter; }
+
+// ===== 日付初期化 =====
+const now = new Date();
+const selMonth = document.getElementById('selMonth');
+const selDay   = document.getElementById('selDay');
+for(let m=1;m<=12;m++){const o=document.createElement('option');o.value=m;o.textContent=m+'月';if(m===now.getMonth()+1)o.selected=true;selMonth.appendChild(o);}
+for(let d=1;d<=31;d++){const o=document.createElement('option');o.value=d;o.textContent=d+'日';if(d===now.getDate())o.selected=true;selDay.appendChild(o);}
+function updateBadge(){document.getElementById('todayBadge').textContent=selMonth.value+'月'+selDay.value+'日';}
+selMonth.addEventListener('change',updateBadge);
+selDay.addEventListener('change',updateBadge);
+updateBadge();
+
+// ===== サイズ行を1つ生成して sizesWrap に追加 =====
+function createSizeRow(idx, uid, sizeName, card){
+  const item = ITEMS[idx];
+  const row = document.createElement('div');
+  row.className = 'size-row';
+  row.dataset.uid = uid;
+
+  const ids = {gb:`u${uid}_gb`, gi:`u${uid}_gi`, wb:`u${uid}_wb`, wi:`u${uid}_wi`};
+
+  // ─ サイズラベル行（編集 + 削除ボタン）─
+  const labelRow = document.createElement('div');
+  labelRow.className = 'size-label-row';
+  labelRow.innerHTML = `
+    <span class="size-label-text"># ${sizeName}</span>
+    <input class="size-edit-input" type="text" value="${sizeName}" placeholder="サイズ・入数">
+    <button class="icon-btn" title="サイズ名を編集" data-action="edit-size">✏️</button>
+    <button class="icon-btn del" title="この行を削除" data-action="del-size">✕</button>`;
+
+  const labelText  = labelRow.querySelector('.size-label-text');
+  const editInput  = labelRow.querySelector('.size-edit-input');
+  const editBtn    = labelRow.querySelector('[data-action="edit-size"]');
+  const delBtn     = labelRow.querySelector('[data-action="del-size"]');
+
+  function startSizeEdit(e){
+    e.stopPropagation();
+    labelRow.classList.add('editing');
+    editInput.focus(); editInput.select();
+  }
+  function endSizeEdit(){
+    const v = editInput.value.trim() || sizeName;
+    editInput.value = v;
+    labelText.textContent = '# ' + v;
+    labelRow.classList.remove('editing');
+    // sizeRows の name を更新
+    const sr = sizeRows[idx].find(r=>r.uid===uid);
+    if(sr) sr.name = v;
+  }
+  labelText.addEventListener('click', startSizeEdit);
+  editBtn.addEventListener('click', startSizeEdit);
+  editInput.addEventListener('blur', endSizeEdit);
+  editInput.addEventListener('keydown', e=>{if(e.key==='Enter')endSizeEdit(); e.stopPropagation();});
+
+  delBtn.addEventListener('click', e=>{
+    e.stopPropagation();
+    if(sizeRows[idx].length <= 1){ showToast('最低1行は必要です', true); return; }
+    sizeRows[idx] = sizeRows[idx].filter(r=>r.uid!==uid);
+    row.remove();
+    updateHasInput(card);
+  });
+
+  // ─ 入力エリア ─
+  let stockHtml = `
+    <div class="stock-section">
+      <span class="stock-title gen">▍ 原体在庫</span>
+      <div class="box-item-grid">
+        <div class="input-block">
+          <span class="input-tag">箱</span>
+          <input class="num-input box-type" type="number" min="0" id="${ids.gb}" inputmode="numeric" placeholder="0">
+          <span class="input-unit box-u">箱</span>
+        </div>
+        <div class="input-block">
+          <span class="input-tag">玉 / 個 / 袋</span>
+          <input class="num-input item-type" type="number" min="0" id="${ids.gi}" inputmode="numeric" placeholder="0">
+          <span class="input-unit item-u">玉/個/袋</span>
+        </div>
+      </div>
+    </div>`;
+  if(item.wash){
+    stockHtml += `
+    <div class="wash-divider"></div>
+    <div class="stock-section">
+      <span class="stock-title wash">▍ 洗浄済在庫</span>
+      <div class="box-item-grid">
+        <div class="input-block">
+          <span class="input-tag wash">箱</span>
+          <input class="num-input wash-box" type="number" min="0" id="${ids.wb}" inputmode="numeric" placeholder="0">
+          <span class="input-unit wash-u">箱</span>
+        </div>
+        <div class="input-block">
+          <span class="input-tag wash">玉 / 個</span>
+          <input class="num-input wash-item" type="number" min="0" id="${ids.wi}" inputmode="numeric" placeholder="0">
+          <span class="input-unit wash-u">玉/個</span>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  const stockDiv = document.createElement('div');
+  stockDiv.innerHTML = stockHtml;
+
+  row.appendChild(labelRow);
+  row.appendChild(stockDiv);
+
+  // filled イベント（DOM追加後に付ける）
+  row.querySelectorAll('.num-input').forEach(inp=>{
+    inp.addEventListener('input',()=>{
+      inp.classList.toggle('filled', Number(inp.value)>0);
+      updateHasInput(card);
+    });
+  });
+
+  return row;
+}
+
+function updateHasInput(card){
+  card.classList.toggle('has-input', card.querySelectorAll('input.filled').length>0);
+}
+
+// ===== カード描画 =====
+const wrap = document.getElementById('itemsWrap');
+
+CATEGORIES.forEach(cat=>{
+  const sec=document.createElement('div');
+  sec.innerHTML=`<div class="section-head">${cat.label}</div>`;
+  wrap.appendChild(sec);
+
+  cat.indices.forEach(idx=>{
+    const item=ITEMS[idx];
+    // sizeRows 初期化
+    sizeRows[idx] = item.sizes.map(sz=>({uid:newUid(), name:sz}));
+
+    const card=document.createElement('div');
+    card.className='item-card';
+    card.dataset.idx=idx;
+
+    // ヘッダー
+    const hdr=document.createElement('div');
+    hdr.className='item-header';
+    const currentOrigin=()=>originOverrides[idx]??item.origin;
+    const originWrap=document.createElement('div');
+    originWrap.className='origin-wrap';
+    originWrap.innerHTML=`
+      <span class="origin-display" title="タップで産地を編集">${currentOrigin()}</span>
+      <input class="origin-edit" type="text" value="${currentOrigin()}" placeholder="産地">
+      <button class="origin-edit-btn" title="産地を編集">✏️</button>`;
+    const oDisp=originWrap.querySelector('.origin-display');
+    const oEdit=originWrap.querySelector('.origin-edit');
+    const oBtn =originWrap.querySelector('.origin-edit-btn');
+    function startEdit(e){e.stopPropagation();originWrap.classList.add('editing');oEdit.focus();oEdit.select();}
+    function endEdit(){const v=oEdit.value.trim()||item.origin;originOverrides[idx]=v;oEdit.value=v;oDisp.textContent=v;originWrap.classList.remove('editing');}
+    oDisp.addEventListener('click',startEdit); oBtn.addEventListener('click',startEdit);
+    oEdit.addEventListener('blur',endEdit);
+    oEdit.addEventListener('keydown',e=>{if(e.key==='Enter')endEdit();e.stopPropagation();});
+
+    hdr.innerHTML=`<div class="item-no">${idx+1}</div><div class="item-name">${item.name}</div>`;
+    const chevron=document.createElement('span');
+    chevron.className='item-chevron';
+    chevron.textContent='▼';
+    hdr.appendChild(originWrap);
+    hdr.appendChild(chevron);
+    hdr.addEventListener('click',()=>card.classList.toggle('open'));
+    card.appendChild(hdr);
+
+    // サイズ群ラッパー
+    const sizesWrap=document.createElement('div');
+    sizesWrap.className='sizes-wrap';
+
+    // 初期サイズ行を生成
+    sizeRows[idx].forEach(sr=>{
+      sizesWrap.appendChild(createSizeRow(idx, sr.uid, sr.name, card));
+    });
+
+    // ＋サイズ追加ボタン
+    const addBtn=document.createElement('button');
+    addBtn.className='add-size-btn';
+    addBtn.innerHTML='＋ サイズ・入数を追加';
+    addBtn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const uid=newUid();
+      const newName='新規サイズ';
+      sizeRows[idx].push({uid, name:newName});
+      const newRow=createSizeRow(idx, uid, newName, card);
+      sizesWrap.insertBefore(newRow, addBtn);
+      // すぐ編集モードにする
+      const labelRow=newRow.querySelector('.size-label-row');
+      labelRow.classList.add('editing');
+      const inp=labelRow.querySelector('.size-edit-input');
+      inp.focus(); inp.select();
+    });
+    sizesWrap.appendChild(addBtn);
+
+    card.appendChild(sizesWrap);
+    wrap.appendChild(card);
+  });
+});
+
+// ===== データ収集 =====
+function collectData(){
+  const month=Number(selMonth.value), day=Number(selDay.value);
+  const staff=document.getElementById('inpStaff').value.trim();
+  const records=[];
+  ITEMS.forEach((item,idx)=>{
+    (sizeRows[idx]||[]).forEach(sr=>{
+      const v=id=>{const e=document.getElementById(id);return e?Number(e.value)||0:0;};
+      const gb=v(`u${sr.uid}_gb`),gi=v(`u${sr.uid}_gi`),
+            wb=v(`u${sr.uid}_wb`),wi=v(`u${sr.uid}_wi`);
+      if(gb||gi||wb||wi){
+        records.push({name:item.name, origin:originOverrides[idx]??item.origin,
+          size:sr.name, gen_box:gb, gen_item:gi, was_box:wb, was_item:wi});
+      }
+    });
+  });
+  return {
+    date:`${new Date().getFullYear()}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`,
+    month, day, staff, timestamp:new Date().toISOString(), records
+  };
+}
+
+// ===== 保存 =====
+function saveData(){
+  const data=collectData();
+  if(!data.staff){showToast('担当者名を入力してください',true);document.getElementById('inpStaff').focus();return;}
+  if(!data.records.length){showToast('入力データがありません',true);return;}
+  let history=[];
+  try{history=JSON.parse(localStorage.getItem('zaiko_history')||'[]');}catch(e){}
+  history=history.filter(h=>h.date!==data.date);
+  history.unshift(data);
+  if(history.length>90)history=history.slice(0,90);
+  localStorage.setItem('zaiko_history',JSON.stringify(history));
+  const fname=`zaiko_${data.date}_${data.staff}.json`;
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=fname;
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);URL.revokeObjectURL(url);
+  showToast(`保存完了 ✓  ${data.records.length}件 → ${fname}`);
+}
+
+// ===== 過去データ =====
+function openHistory(){
+  let history=[];
+  try{history=JSON.parse(localStorage.getItem('zaiko_history')||'[]');}catch(e){}
+  const list=document.getElementById('historyList');
+  list.innerHTML='';
+  if(!history.length){
+    list.innerHTML='<p style="color:var(--text2);font-size:15px;text-align:center;padding:20px">過去のデータはありません</p>';
+  } else {
+    history.forEach(h=>{
+      const div=document.createElement('div');
+      div.className='history-item';
+      div.innerHTML=`<div class="history-date">${h.date}　${h.staff||'—'}</div><div class="history-summary">${h.records.length}品目 入力済み</div>`;
+      div.addEventListener('click',()=>loadRecord(h));
+      list.appendChild(div);
+    });
+  }
+  document.getElementById('overlay').classList.add('open');
+}
+function closeHistory(){document.getElementById('overlay').classList.remove('open');}
+
+function loadRecord(h){
+  selMonth.value=h.month; selDay.value=h.day;
+  document.getElementById('inpStaff').value=h.staff||'';
+  updateBadge();
+  // 全クリア
+  document.querySelectorAll('.num-input').forEach(el=>{el.value='';el.classList.remove('filled');});
+  document.querySelectorAll('.item-card').forEach(c=>c.classList.remove('has-input'));
+
+  h.records.forEach(rec=>{
+    const idx=ITEMS.findIndex(i=>i.name===rec.name);
+    if(idx<0)return;
+    if(rec.origin)originOverrides[idx]=rec.origin;
+    const card=document.querySelector(`.item-card[data-idx="${idx}"]`);
+    if(!card)return;
+    // サイズ行を探す（なければ追加）
+    let sr=sizeRows[idx].find(r=>r.name===rec.size);
+    if(!sr){
+      const uid=newUid();
+      sizeRows[idx].push({uid,name:rec.size});
+      const sizesWrap=card.querySelector('.sizes-wrap');
+      const addBtn=sizesWrap.querySelector('.add-size-btn');
+      const newRow=createSizeRow(idx,uid,rec.size,card);
+      sizesWrap.insertBefore(newRow,addBtn);
+      sr={uid};
+    }
+    const set=(id,val)=>{const el=document.getElementById(id);if(el&&val){el.value=val;el.classList.add('filled');}};
+    set(`u${sr.uid}_gb`,rec.gen_box); set(`u${sr.uid}_gi`,rec.gen_item);
+    set(`u${sr.uid}_wb`,rec.was_box); set(`u${sr.uid}_wi`,rec.was_item);
+    card.classList.add('open','has-input');
+    const oDisp=card.querySelector('.origin-display');
+    if(oDisp)oDisp.textContent=rec.origin;
+  });
+  closeHistory();
+  showToast(`${h.date} のデータを読み込みました`);
+}
+
+// JSON読み込み
+const fileInput=document.createElement('input');
+fileInput.type='file';fileInput.accept='.json';fileInput.style.display='none';
+fileInput.addEventListener('change',e=>{
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{try{loadRecord(JSON.parse(ev.target.result));}catch(err){showToast('JSONの読み込みに失敗しました',true);}};
+  reader.readAsText(file);
+});
+document.body.appendChild(fileInput);
+const loadBtn=document.createElement('button');
+loadBtn.textContent='📥 JSON読込';
+loadBtn.style.cssText='background:var(--surface2);border:1px solid var(--border2);color:var(--text2);font-size:13px;font-family:Noto Sans JP,sans-serif;padding:8px 12px;border-radius:6px;cursor:pointer;';
+loadBtn.addEventListener('click',()=>fileInput.click());
+document.querySelector('.header-meta').prepend(loadBtn);
+
+function showToast(msg,isError=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast'+(isError?' error':'')+' show';
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+</script>
+</body>
+</html>
